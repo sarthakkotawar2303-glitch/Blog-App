@@ -213,7 +213,7 @@ const toggleLikePost = async (req, res) => {
     const User = require('../model/user');
     const user = await User.findById(userId);
 
-    const isLiked = post.likes.includes(userId);
+    const isLiked = post.likes.some((likedUserId) => String(likedUserId) === String(userId));
 
     if (isLiked) {
       await Post.findByIdAndUpdate(postId, { $pull: { likes: userId } });

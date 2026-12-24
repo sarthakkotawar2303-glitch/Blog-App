@@ -13,7 +13,7 @@ const categories = [
   "Geopolitics",
   "Movies",
   "Music",
-  "Web Devlopment",
+  "Web Development",
   "Machine Learning",
   "Software development",
 ];

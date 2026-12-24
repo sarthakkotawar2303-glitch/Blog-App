@@ -38,9 +38,10 @@ const processResponse = (response) => {
 const processError = (error) => {
   if (error.response) {
     if ([401, 403].includes(error.response.status)) {
+      const hadAccessToken = Boolean(getAccessToken());
       localStorage.removeItem("accessToken");
       localStorage.removeItem("user");
-      if (getAccessToken()) {
+      if (hadAccessToken) {
         window.location.href = "/login";
       }
     }

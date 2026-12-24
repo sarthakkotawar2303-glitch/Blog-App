@@ -31,7 +31,7 @@ const SavedPosts = () => {
   const handleUnsave = async (id) => {
     try {
       const response = await API.toggleBookmark({ id });
-      if (response.isSuccess) {
+      if (response?.isSuccess && response.data?.isSaved === false) {
         setSavedPosts((prev) => prev.filter((p) => p._id !== id));
 
         const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
@@ -40,7 +40,7 @@ const SavedPosts = () => {
           localStorage.setItem("user", JSON.stringify(storedUser));
         }
       } else {
-        toast.error(response?.data?.message || "Failed to remove post");
+        toast.error(response?.msg || "Failed to remove post");
       }
     } catch (err) {
       toast.error(err.message || "Something went wrong");

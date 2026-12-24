@@ -51,7 +51,7 @@ const Header = ({ setisAuthenticated }) => {
                 flex items-center justify-center 
                 text-white font-semibold">
           <Profile setisAuthenticated={setisAuthenticated} />
-        </div>
+        </div>  
 
       </div>
     </nav>

@@ -16,6 +16,8 @@ const ReadMore = () => {
   const [isLiked, setIsLiked] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
+  const [likeLoading, setLikeLoading] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
 
   useEffect(() => {
     const fetchSinglePost = async () => {
@@ -30,8 +32,8 @@ const ReadMore = () => {
 
           const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
           if (storedUser._id) {
-            setIsLiked(storedUser.likedPosts?.includes(id) || false);
-            setIsSaved(storedUser.savedPosts?.includes(id) || false);
+            setIsLiked(storedUser.likedPosts?.some((postId) => String(postId) === String(id)) || false);
+            setIsSaved(storedUser.savedPosts?.some((postId) => String(postId) === String(id)) || false);
           }
         } else {
           setError(response.data.message || "Post not found");
@@ -46,49 +48,60 @@ const ReadMore = () => {
   }, [id]);
 
   const handleLike = async () => {
+    if (likeLoading) return;
+    setLikeLoading(true);
     try {
       const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
       if (!storedUser._id) return toast.error("Please login to like this post");
 
       const response = await API.toggleLike({ id });
-      if (response.isSuccess || response.data?.isLiked !== undefined) {
-        const newlyLiked = response.data?.isLiked ?? !isLiked;
+      if (response?.isSuccess && typeof response.data?.isLiked === "boolean") {
+        const newlyLiked = response.data.isLiked;
         setIsLiked(newlyLiked);
-        setLikesCount(prev => newlyLiked ? prev + 1 : prev - 1);
-        
+        setLikesCount((prev) => Math.max(0, prev + (newlyLiked === isLiked ? 0 : newlyLiked ? 1 : -1)));
 
         if (newlyLiked) {
-          storedUser.likedPosts = [...(storedUser.likedPosts || []), id];
+          storedUser.likedPosts = [...new Set([...(storedUser.likedPosts || []).map(String), String(id)])];
         } else {
-          storedUser.likedPosts = (storedUser.likedPosts || []).filter(p => p !== id);
+          storedUser.likedPosts = (storedUser.likedPosts || []).filter((postId) => String(postId) !== String(id));
         }
         localStorage.setItem("user", JSON.stringify(storedUser));
+      } else {
+        toast.error(response?.msg || "Could not update like. Please try again.");
       }
     } catch (err) {
-      console.error(err);
+      toast.error(err?.message || "Could not update like. Please try again.");
+    } finally {
+      setLikeLoading(false);
     }
   };
 
   const handleBookmark = async () => {
+    if (saveLoading) return;
+    setSaveLoading(true);
     try {
       const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
       if (!storedUser._id) return toast.error("Please login to save this post");
 
       const response = await API.toggleBookmark({ id });
-      if (response.isSuccess || response.data?.isSaved !== undefined) {
-        const newlySaved = response.data?.isSaved ?? !isSaved;
+      if (response?.isSuccess && typeof response.data?.isSaved === "boolean") {
+        const newlySaved = response.data.isSaved;
         setIsSaved(newlySaved);
 
 
         if (newlySaved) {
-          storedUser.savedPosts = [...(storedUser.savedPosts || []), id];
+          storedUser.savedPosts = [...new Set([...(storedUser.savedPosts || []).map(String), String(id)])];
         } else {
-          storedUser.savedPosts = (storedUser.savedPosts || []).filter(p => p !== id);
+          storedUser.savedPosts = (storedUser.savedPosts || []).filter((postId) => String(postId) !== String(id));
         }
         localStorage.setItem("user", JSON.stringify(storedUser));
+      } else {
+        toast.error(response?.msg || "Could not update saved post. Please try again.");
       }
     } catch (err) {
-      console.error(err);
+      toast.error(err?.message || "Could not update saved post. Please try again.");
+    } finally {
+      setSaveLoading(false);
     }
   };
 
@@ -114,6 +127,14 @@ const ReadMore = () => {
   if (loading) return (
     <div className="flex justify-center items-center min-h-screen bg-[#0b0f1a]">
       <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-blue-500"></div>
+    </div>
+  );
+
+  if (error || !post) return (
+    <div className="min-h-screen flex items-center justify-center bg-[#0b0f1a] px-6">
+      <p role="alert" className="text-center text-red-400">
+        {error || "Post not found."}
+      </p>
     </div>
   );
 
@@ -166,6 +187,8 @@ const ReadMore = () => {
                 <div className="flex items-center gap-3">
                   <button 
                     onClick={handleLike}
+                    disabled={likeLoading}
+                    aria-pressed={isLiked}
                     className={`flex items-center gap-2 px-5 py-2.5 border rounded-full font-medium transition ${isLiked ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-white/5 hover:bg-white/10 border-white/10 text-white'}`}
                   >
                     <FiHeart className={isLiked ? 'fill-current' : ''} />
@@ -174,10 +197,12 @@ const ReadMore = () => {
 
                   <button 
                     onClick={handleBookmark}
+                    disabled={saveLoading}
+                    aria-pressed={isSaved}
                     className={`flex items-center gap-2 px-5 py-2.5 border rounded-full font-medium transition ${isSaved ? 'bg-blue-500/10 border-blue-500/30 text-blue-400' : 'bg-white/5 hover:bg-white/10 border-white/10 text-white'}`}
                   >
                     <FiBookmark className={isSaved ? 'fill-current' : ''} />
-                    <span>Save</span>
+                    <span>{isSaved ? "Saved" : "Save"}</span>
                   </button>
 
                   <button 

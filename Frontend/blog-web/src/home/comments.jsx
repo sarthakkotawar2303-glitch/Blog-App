@@ -49,7 +49,12 @@ const CommentSection = ({ id }) => {
       if (res?.isSuccess) {
         setComments((prev) => [res.data.comment, ...prev]);
         setText("");
+        setError("");
+      } else {
+        setError(res?.msg || "Failed to post comment. Please try again.");
       }
+    } catch (err) {
+      setError(err?.message || "Failed to post comment. Please try again.");
     } finally {
       setPosting(false);
     }
@@ -59,7 +64,7 @@ const CommentSection = ({ id }) => {
   const handleDelete = async (commentId) => {
     
     try {
-      const res = await API.deleteComment({ commentId });
+      const res = await API.deleteComment({ id: commentId });
       if (res?.isSuccess) {
         setComments((prev) => prev.filter((c) => c._id !== commentId));
       }

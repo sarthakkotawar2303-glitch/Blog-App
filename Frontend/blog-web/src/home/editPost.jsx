@@ -22,7 +22,11 @@ const EditPost = () => {
 
 
   useEffect(() => {
-    if (!id || id === "undefined") return;
+    if (!id || id === "undefined") {
+      setError("Post ID is missing or invalid.");
+      setLoading(false);
+      return;
+    }
 
     const fetchPost = async () => {
       try {
@@ -37,9 +41,11 @@ const EditPost = () => {
             coverImage: data.coverImage?.url || null,
           });
           if (data.coverImage?.url) setPreview(data.coverImage.url);
+        } else {
+          setError(response.msg || "Failed to load post.");
         }
       } catch (err) {
-        console.error(err);
+        setError(err.message || "Failed to load post.");
       } finally {
         setLoading(false);
       }

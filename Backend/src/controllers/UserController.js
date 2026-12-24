@@ -133,6 +133,11 @@ const loginUser = async (req, res) => {
   }
 };
 
+/**
+ * @name logOut
+ * @description Logs out a user by clearing the access and refresh tokens.
+ * @route POST /auth/logout
+ */
 const logOut=async=(req,res)=>{
 try {
   res.clearCookie("accessToken");
@@ -158,7 +163,7 @@ const toggleBookmarkPost = async (req, res) => {
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    const isSaved = user.savedPosts.includes(postId);
+    const isSaved = user.savedPosts.some((savedPostId) => String(savedPostId) === String(postId));
 
     if (isSaved) {
       await User.findByIdAndUpdate(userId, { $pull: { savedPosts: postId } });
